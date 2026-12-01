@@ -66,4 +66,58 @@ def get_all_collections(
         with conn.cursor() as cur:
             cur.execute(query, params)
             return cur.fetchall()
+
+def get_collection_by_id(collection_id=None):
+    """Fetch a collection by its id
+    Args:
+        Collection_id: numeric: The collection id to fetch. Defaults to None
+    """
+
+    query = f"""SELECT * FROM COLLECTION WHERE ID = {collection_id};"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
+        
+def post_collection(collection_name=None):
+    """Insert a new collection 
+    Args:
+        collection_name: numeric: The collection name. Defaults to None
+    """
+
+    query = f"""INSERT INTO COLLECTION (COLLECTION_NAME) VALUES ({collection_name});"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
+
+def patch_collection(collection_id=None, collection_name=None):
+    """*Update a collection name 
+    Args:
+        Collection_id: numeric: Defaults to None
+        Collection_name: The collection name to update. Defaults to None
+    """
+
+    query = f"""UPDATE COLLECTION SET collection_name = {collection_name} WHERE id = {collection_id};"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
+
+def delete_collection(collection_id=None):
+    """Delete a collection 
+    Args:
+        Collection_id: numeric: Defaults to None
+    """
+
+    query = f"""DELETE FROM COLLECTION WHERE id = ({collection_id});"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
+
         

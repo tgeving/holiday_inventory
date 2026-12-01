@@ -31,3 +31,45 @@ def read_all_collections(
         limit=limit,
         offset=offset,
     )
+
+@router.get_by_id("/{collection_id}")
+def read_collection_by_id(
+    collection_id: int
+):
+    """Fetch a specific holiday inventory collection by its ID.
+    Args:
+        collection_id: The ID of the collection to fetch.
+    """
+    return collections_service.get_collection_by_id(collection_id=collection_id)
+
+@router.post_collection("/")
+def create_collection(
+    collection_name: str = Query(..., description="The name of the collection to create")
+):
+    """Create a new holiday inventory collection.
+    Args:
+        collection_name: The name of the collection to create.
+    """
+    return collections_service.post_collection(collection_name=collection_name)
+
+@router.patch_collection("/{collection_id}")
+def update_collection(
+    collection_id: int,
+    collection_name: str = Query(..., description="The new name for the collection")
+):
+    """Update an existing holiday inventory collection's name.
+    Args:
+        collection_id: The ID of the collection to update.
+        collection_name: The new name for the collection.
+    """
+    return collections_service.update_collection(collection_id=collection_id, collection_name=collection_name)
+
+@router.delete_collection("/{collection_id}")
+def delete_collection(
+    collection_id: int
+):
+    """Delete a specific holiday inventory collection by its ID.
+    Args:
+        collection_id: The ID of the collection to delete.
+    """
+    return collections_service.delete_collection(collection_id=collection_id)

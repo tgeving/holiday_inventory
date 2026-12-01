@@ -1,6 +1,6 @@
 from typing import Literal
 from fastapi import APIRouter, Query
-from backend.app.services import categories_service
+from backend.app.services import bins_service, categories_service
 
 router = APIRouter(prefix="/categories", tags=["Categories"])
 
@@ -31,3 +31,45 @@ def read_all_categories(
         limit=limit,
         offset=offset,
     )
+
+@router.get_by_id("/{category_id}")
+def read_category_by_id(
+    category_id: int
+):
+    """Fetch a specific holiday inventory category by its ID.
+    Args:
+        category_id: The ID of the category to fetch.
+    """
+    return categories_service.get_category_by_id(category_id=category_id)
+
+@router.post_category("/")
+def create_category(
+    category_name: str = Query(..., description="The name of the category to create")
+):
+    """Create a new holiday inventory category.
+    Args:
+        category_name: The name of the category to create.
+    """
+    return categories_service.post_category(category_name=category_name)
+
+@router.patch_category("/{category_id}")
+def update_category(
+    category_id: int,
+    category_name: str = Query(..., description="The new name for the category")
+):
+    """Update an existing holiday inventory category's name.
+    Args:
+        category_id: The ID of the category to update.
+        category_name: The new name for the category.
+    """
+    return categories_service.update_category(category_id=category_id, category_name=category_name)
+
+@router.delete_category("/{category_id}")
+def delete_category(
+    category_id: int
+):
+    """Delete a specific holiday inventory category by its ID.
+    Args:
+        category_id: The ID of the category to delete.
+    """
+    return categories_service.delete_category(category_id=category_id)

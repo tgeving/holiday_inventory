@@ -69,4 +69,21 @@ def test_get_all_bins_with_filters_sorting_and_pagination(mock_get_conn):
     assert "bin_no = %s" in executed_sql  # Updated to check exact match
     assert "ORDER BY bin_no DESC, id ASC LIMIT %s OFFSET %s;" in executed_sql
     assert executed_params == [bin_no, limit, offset]  # Exact value + limit + offset
-    
+
+@patch("backend.app.services.bins_service.get_db_connection")
+def test_post_bin_default_query(mock_get_conn):
+    """Test that creating a bin constructs the correct SQL query with default parameters and returns expected results."""
+
+    bin_no = 200 
+    fake_rows = [
+        {
+            "bin_no": bin_no,
+            "created_at": "2026-11-15T12:00:00"
+        }
+    ]
+    _setup_mock_cursor(mock_get_conn, fake_rows)
+
+    result = bins_service.post_bin()
+    assert result[0]["bin_no"] == bin_no
+    assert result[0]["created_at"] 
+

@@ -31,3 +31,45 @@ def read_all_bins(
         limit=limit,
         offset=offset,
     )
+
+@router.get_by_id("/{bin_id}")
+def read_bin_by_id(
+    bin_id: int
+):
+    """Fetch a specific holiday inventory bin by its ID.
+    Args:
+        bin_id: The ID of the bin to fetch.
+    """
+    return bins_service.get_bin_by_id(bin_id=bin_id)
+
+@router.post_bin("/")
+def create_bin(
+    bin_name: str = Query(..., description="The name of the bin to create")
+):
+    """Create a new holiday inventory bin.
+    Args:
+        bin_name: The name of the bin to create.
+    """
+    return bins_service.post_bin(bin_name=bin_name)
+
+@router.patch_bin("/{bin_id}")
+def update_bin(
+    bin_id: int,
+    bin_name: str = Query(..., description="The new name for the bin")
+):
+    """Update an existing holiday inventory bin's name.
+    Args:
+        bin_id: The ID of the bin to update.
+        bin_name: The new name for the bin.
+    """
+    return bins_service.update_bin(bin_id=bin_id, bin_name=bin_name)   
+
+@router.delete_bin("/{bin_id}")
+def delete_bin(
+    bin_id: int
+):
+    """Delete a specific holiday inventory bin by its ID.
+    Args:
+        bin_id: The ID of the bin to delete.
+    """
+    return bins_service.delete_bin(bin_id=bin_id)

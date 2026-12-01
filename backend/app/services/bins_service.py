@@ -62,3 +62,56 @@ def get_all_bins(
         with conn.cursor() as cur:
             cur.execute(query, params)
             return cur.fetchall()
+
+def get_bin_by_id(bin_id=None, bin_name=None):
+    """Fetch a bin by its id
+    Args:
+        Bin_id: numeric: The bin id to fetch. Defaults to None
+    """
+
+    query = f"""SELECT * FROM BIN WHERE ID = {bin_id};"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
+
+def post_bin(bin_name=None):
+    """Insert a new bin name
+    Args:
+        Bin_name: string: The bin name. Defaults to None
+    """
+
+    query = f"""INSERT INTO BIN (BIN_NO) VALUES ({bin_name});"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
+
+def patch_bin(bin_id=None, bin_name=None):
+    """*Update a bin name 
+    Args:
+        Bin_id: numeric: Defaults to None
+        Bin_name: string: The bin name to update. Defaults to None
+    """
+
+    query = f"""UPDATE BIN SET bin_no = {bin_name} WHERE id = {bin_id};"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
+
+def delete_bin(bin_id=None):
+    """Delete a bin 
+    Args:
+        Bin_id: numeric: Defaults to None
+    """
+
+    query = f"""DELETE FROM BIN WHERE id = ({bin_id});"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()

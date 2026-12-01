@@ -31,3 +31,45 @@ def read_all_locations(
         limit=limit,
         offset=offset,
     )
+
+@router.get_by_id("/{location_id}")
+def read_location_by_id(
+    location_id: int
+):
+    """Fetch a specific holiday inventory location by its ID.
+    Args:
+        location_id: The ID of the location to fetch.
+    """
+    return locations_service.get_location_by_id(location_id=location_id)
+
+@router.post_location("/")
+def create_location(
+    location_name: str = Query(..., description="The name of the location to create")
+):
+    """Create a new holiday inventory location.
+    Args:
+        location_name: The name of the location to create.
+    """
+    return locations_service.post_location(location_name=location_name)
+
+@router.patch_location("/{location_id}")
+def update_location(
+    location_id: int,
+    location_name: str = Query(..., description="The new name for the location")
+):
+    """Update an existing holiday inventory location's name.
+    Args:
+        location_id: The ID of the location to update.
+        location_name: The new name for the location.
+    """
+    return locations_service.update_location(location_id=location_id, location_name=location_name)
+
+@router.delete_location("/{location_id}")
+def delete_location(
+    location_id: int
+):
+    """Delete a specific holiday inventory location by its ID.
+    Args:
+        location_id: The ID of the location to delete.
+    """
+    return locations_service.delete_location(location_id=location_id)

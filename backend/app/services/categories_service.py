@@ -66,4 +66,56 @@ def get_all_categories(
         with conn.cursor() as cur:
             cur.execute(query, params)
             return cur.fetchall()
+
+def get_category_by_id(category_id=None):
+    """Fetch a category by its id
+    Args:
+        Category_id: numeric: The category id to fetch. Defaults to None
+    """
+
+    query = f"""SELECT * FROM CATEGORY WHERE ID = {category_id};"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
         
+def post_category(category_name=None):
+    """Insert a new category 
+    Args:
+        category_name: numeric: The category name. Defaults to None
+    """
+
+    query = f"""INSERT INTO CATEGORY (CATEGORY_NAME) VALUES ({category_name});"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
+
+def patch_category(category_id=None, category_name=None):
+    """*Update a category name 
+    Args:
+        Category_id: numeric: Defaults to None
+        Category_name: The category name to update. Defaults to None
+    """
+
+    query = f"""UPDATE CATEGORY SET category_name = {category_name} WHERE id = {category_id};"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
+
+def delete_category(category_id=None):
+    """Delete a category 
+    Args:
+        Category_id: numeric: Defaults to None
+    """
+
+    query = f"""DELETE FROM CATEGORY WHERE id = ({category_id});"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
