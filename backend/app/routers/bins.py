@@ -1,8 +1,19 @@
+import psycopg
 from typing import Literal
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, HTTPException, status
+from pydantic import BaseModel, Field
 from backend.app.services import bins_service
 
 router = APIRouter(prefix="/bins", tags=["Bins"])
+
+
+class BinCreate(BaseModel):
+    bin_no: int = Field(..., description="The bin number to create")
+
+
+class BinUpdate(BaseModel):
+    bin_no: int = Field(..., description="The new bin number")
+
 
 @router.get("/")
 def read_all_bins(
@@ -13,7 +24,7 @@ def read_all_bins(
     order: Literal["asc", "desc"] = Query(
         default="asc", description="Sort direction"
     ),
-    limit: int = Query(default=0, ge=1, le=100, description="Max items to return"),
+    limit: int = Query(default=0, ge=0, le=100, description="Max items to return"),
     offset: int = Query(default=0, ge=0, description="Number of items to skip"),
 ):
     """Fetch all holiday inventory bins with optional filtering, sorting, and pagination.
@@ -32,44 +43,66 @@ def read_all_bins(
         offset=offset,
     )
 
-@router.get_by_id("/{bin_id}")
-def read_bin_by_id(
-    bin_id: int
-):
+
+@router.get("/{bin_id}")
+def read_bin_by_id(bin_id: int):
     """Fetch a specific holiday inventory bin by its ID.
     Args:
         bin_id: The ID of the bin to fetch.
     """
-    return bins_service.get_bin_by_id(bin_id=bin_id)
+    bin_record = bins_service.get_bin_by_id(bin_id=bin_id)
+    if not bin_record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Bin with ID {bin_id} not found",
+        )
+    return bin_record
 
-@router.post_bin("/")
-def create_bin(
-    bin_name: str = Query(..., description="The name of the bin to create")
-):
-    """Create a new holiday inventory bin.
-    Args:
-        bin_name: The name of the bin to create.
-    """
-    return bins_service.post_bin(bin_name=bin_name)
 
-@router.patch_bin("/{bin_id}")
-def update_bin(
-    bin_id: int,
-    bin_name: str = Query(..., description="The new name for the bin")
-):
-    """Update an existing holiday inventory bin's name.
+@router.post("/", status_code=status.HTTP_201_CREATED)
+def create_bin(payload: BinCreate):
+    """Create a new holiday inventory bin."""
+    created = bins_service.post_bin(bin_no=payload.bin_no)
+    if created == 409:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Bin number {payload.bin_no} already exists",
+        )
+    if not created:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Bin with Name {payload.bin_no} not found",
+        )
+    
+    return created
+
+
+@router.patch("/{bin_id}")
+def update_bin(bin_id: int, payload: BinUpdate):
+    """Update an existing holiday inventory bin's number.
     Args:
         bin_id: The ID of the bin to update.
-        bin_name: The new name for the bin.
+        payload: JSON body containing the new bin_no.
     """
-    return bins_service.update_bin(bin_id=bin_id, bin_name=bin_name)   
+    updated = bins_service.patch_bin(bin_id=bin_id, bin_no=payload.bin_no)
+    if not updated:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Bin with ID {bin_id} not found",
+        )
+    return updated
 
-@router.delete_bin("/{bin_id}")
-def delete_bin(
-    bin_id: int
-):
+
+@router.delete("/{bin_id}")
+def delete_bin(bin_id: int):
     """Delete a specific holiday inventory bin by its ID.
     Args:
         bin_id: The ID of the bin to delete.
     """
-    return bins_service.delete_bin(bin_id=bin_id)
+    deleted = bins_service.delete_bin(bin_id=bin_id)
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Bin with ID {bin_id} not found",
+        )
+    return deleted

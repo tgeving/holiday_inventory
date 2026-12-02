@@ -32,7 +32,7 @@ def read_all_collections(
         offset=offset,
     )
 
-@router.get_by_id("/{collection_id}")
+@router.get("/{collection_id}")
 def read_collection_by_id(
     collection_id: int
 ):
@@ -42,7 +42,7 @@ def read_collection_by_id(
     """
     return collections_service.get_collection_by_id(collection_id=collection_id)
 
-@router.post_collection("/")
+@router.post("/")
 def create_collection(
     collection_name: str = Query(..., description="The name of the collection to create")
 ):
@@ -52,7 +52,7 @@ def create_collection(
     """
     return collections_service.post_collection(collection_name=collection_name)
 
-@router.patch_collection("/{collection_id}")
+@router.patch("/{collection_id}")
 def update_collection(
     collection_id: int,
     collection_name: str = Query(..., description="The new name for the collection")
@@ -64,7 +64,7 @@ def update_collection(
     """
     return collections_service.update_collection(collection_id=collection_id, collection_name=collection_name)
 
-@router.delete_collection("/{collection_id}")
+@router.delete("/{collection_id}")
 def delete_collection(
     collection_id: int
 ):

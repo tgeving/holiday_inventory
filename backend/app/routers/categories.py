@@ -1,8 +1,9 @@
 from typing import Literal
 from fastapi import APIRouter, Query
-from backend.app.services import bins_service, categories_service
+from backend.app.services import categories_service
 
 router = APIRouter(prefix="/categories", tags=["Categories"])
+
 
 @router.get("/")
 def read_all_categories(
@@ -13,7 +14,7 @@ def read_all_categories(
     order: Literal["asc", "desc"] = Query(
         default="asc", description="Sort direction"
     ),
-    limit: int = Query(default=0, ge=1, le=100, description="Max items to return"),
+    limit: int = Query(default=10, ge=1, le=100, description="Max items to return"),
     offset: int = Query(default=0, ge=0, description="Number of items to skip"),
 ):
     """Fetch all holiday inventory categories with optional filtering, sorting, and pagination.
@@ -32,17 +33,19 @@ def read_all_categories(
         offset=offset,
     )
 
-@router.get_by_id("/{category_id}")
-def read_category_by_id(
+
+@router.get("/{category_id}")
+def get_cat_by_id(
     category_id: int
 ):
     """Fetch a specific holiday inventory category by its ID.
     Args:
         category_id: The ID of the category to fetch.
     """
-    return categories_service.get_category_by_id(category_id=category_id)
+    return categories_service.get_by_cat_id(category_id=category_id)
 
-@router.post_category("/")
+
+@router.post("/")
 def create_category(
     category_name: str = Query(..., description="The name of the category to create")
 ):
@@ -52,7 +55,8 @@ def create_category(
     """
     return categories_service.post_category(category_name=category_name)
 
-@router.patch_category("/{category_id}")
+
+@router.patch("/{category_id}")
 def update_category(
     category_id: int,
     category_name: str = Query(..., description="The new name for the category")
@@ -64,7 +68,8 @@ def update_category(
     """
     return categories_service.update_category(category_id=category_id, category_name=category_name)
 
-@router.delete_category("/{category_id}")
+
+@router.delete("/{category_id}")
 def delete_category(
     category_id: int
 ):

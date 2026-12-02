@@ -32,7 +32,7 @@ def read_all_locations(
         offset=offset,
     )
 
-@router.get_by_id("/{location_id}")
+@router.get("/{location_id}")
 def read_location_by_id(
     location_id: int
 ):
@@ -42,7 +42,7 @@ def read_location_by_id(
     """
     return locations_service.get_location_by_id(location_id=location_id)
 
-@router.post_location("/")
+@router.post("/")
 def create_location(
     location_name: str = Query(..., description="The name of the location to create")
 ):
@@ -52,7 +52,7 @@ def create_location(
     """
     return locations_service.post_location(location_name=location_name)
 
-@router.patch_location("/{location_id}")
+@router.patch("/{location_id}")
 def update_location(
     location_id: int,
     location_name: str = Query(..., description="The new name for the location")
@@ -64,7 +64,7 @@ def update_location(
     """
     return locations_service.update_location(location_id=location_id, location_name=location_name)
 
-@router.delete_location("/{location_id}")
+@router.delete("/{location_id}")
 def delete_location(
     location_id: int
 ):

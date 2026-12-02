@@ -67,7 +67,7 @@ def get_all_categories(
             cur.execute(query, params)
             return cur.fetchall()
 
-def get_category_by_id(category_id=None):
+def get_by_cat_id(category_id=None):
     """Fetch a category by its id
     Args:
         Category_id: numeric: The category id to fetch. Defaults to None
