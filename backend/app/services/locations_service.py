@@ -62,3 +62,56 @@ def get_all_locations(
         with conn.cursor() as cur:
             cur.execute(query, params)
             return cur.fetchall()
+
+def get_location_by_id(location_id=None):
+    """Fetch a location by its id
+    Args:
+        Location_id: numeric: The location id to fetch. Defaults to None
+    """
+
+    query = f"""SELECT * FROM LOCATION WHERE ID = {location_id};"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
+
+def post_locations(location_name=None):
+    """Insert a new location 
+    Args:
+        location_name: numeric: The location name. Defaults to None
+    """
+
+    query = f"""INSERT INTO LOCATION (LOCATION_NAME) VALUES ({location_name});"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
+
+def patch_location(location_id=None, location_name=None):
+    """*Update a location name 
+    Args:
+        Location_id: numeric: Defaults to None
+        Location_name: The location name to update. Defaults to None
+    """
+
+    query = f"""UPDATE LOCATION SET location_name = {location_name} WHERE id = {location_id};"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
+
+def delete_location(location_id=None):
+    """Delete a location 
+    Args:
+        Location_id: numeric: Defaults to None
+    """
+
+    query = f"""DELETE FROM LOCATION WHERE id = ({location_id});"""
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
