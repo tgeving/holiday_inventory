@@ -6,6 +6,7 @@ from backend.app.routers import collections
 from backend.app.routers import bins
 from backend.app.routers import locations
 from backend.app.routers import themes
+from backend.app.routers import manufacturers
 
 app = FastAPI(title="Holiday Inventory API")
 app.include_router(items.router)
@@ -14,6 +15,7 @@ app.include_router(collections.router)
 app.include_router(bins.router)
 app.include_router(locations.router)
 app.include_router(themes.router)
+app.include_router(manufacturers.router)
 
 @app.get("/")
 def health_check():

@@ -1,27 +1,21 @@
+import psycopg
 from backend.app.database import get_db_connection
 
 ALLOWED_SORT_COLUMNS = {
     "created_at": "created_at",
-    "location_name": "location_name"
+    "location_name": "location_name",
 }
 ALLOWED_SORT_ORDERS = {"asc": "ASC", "desc": "DESC"}
 
+
 def get_all_locations(
-    search: int | None = None,
+    search: str | None = None,
     sort_by: str = "created_at",
     order: str = "asc",
     limit: int = 50,
     offset: int = 0,
 ) -> list[dict]:
-    """Fetch all holiday inventory locations with optional searching, sorting, and pagination.
-    Args:
-        search: Exact location name to match. Defaults to None.
-        sort_by: Column name to sort results by (e.g., "created_at", "bin_no"). Defaults to "created_at".
-        order: Sort direction, either "asc" or "desc". Defaults to "asc".
-        limit: Maximum number of items to return per page. Defaults to 50
-        offset: Number of items to skip before returning results. Defaults to 0
-    """
-
+    """Fetch all holiday inventory locations with optional searching, sorting, and pagination."""
     query = """
         SELECT 
             id, 
@@ -35,8 +29,8 @@ def get_all_locations(
     params = []
 
     if search is not None:
-        conditions.append("location_name = %s")
-        params.append(search)
+        conditions.append("location_name ILIKE %s")
+        params.append(f"%{search}%")
 
     if conditions:
         query += " WHERE " + " AND ".join(conditions)
@@ -48,70 +42,90 @@ def get_all_locations(
 
     if limit > 0 and offset > 0:
         query += " LIMIT %s OFFSET %s;"
-        params.extend([limit, offset])    
+        params.extend([limit, offset])
     elif limit > 0:
         query += " LIMIT %s;"
-        params.extend([limit])    
+        params.extend([limit])
     elif offset > 0:
         query += " OFFSET %s;"
-        params.extend([offset])    
+        params.extend([offset])
     else:
         query += ";"
-    
+
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(query, params)
             return cur.fetchall()
 
-def get_location_by_id(location_id=None):
-    """Fetch a location by its id
-    Args:
-        Location_id: numeric: The location id to fetch. Defaults to None
+
+def get_location_by_id(location_id: int) -> dict | None:
+    """Fetch a location by its ID."""
+    query = """
+        SELECT 
+            id, 
+            location_name, 
+            created_at,
+            updated_at,
+            deleted_at
+        FROM location
+        WHERE id = %s;
     """
-
-    query = f"""SELECT * FROM LOCATION WHERE ID = {location_id};"""
-
     with get_db_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute(query)
-            return cur.fetchall()
+            cur.execute(query, (location_id,))
+            return cur.fetchone()
 
-def post_locations(location_name=None):
-    """Insert a new location 
-    Args:
-        location_name: numeric: The location name. Defaults to None
+
+def post_location(location_name: str) -> dict | int | None:
+    """Insert a new location, return 409 on conflict, or None if not created."""
+    query = """
+        INSERT INTO location (location_name)
+        VALUES (%s)
+        RETURNING id, location_name, created_at, updated_at, deleted_at;
     """
+    with get_db_connection() as conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute(query, (location_name,))
+                new_location = cur.fetchone()
+            conn.commit()
+            return new_location
+        except psycopg.errors.UniqueViolation:
+            conn.rollback()
+            return 409
 
-    query = f"""INSERT INTO LOCATION (LOCATION_NAME) VALUES ({location_name});"""
 
+def patch_location(location_id: int, location_name: str) -> dict | int | None:
+    """Update a location name, return 409 on conflict, or None if not found."""
+    query = """
+        UPDATE location
+        SET location_name = %s, updated_at = NOW()
+        WHERE id = %s
+        RETURNING id, location_name, created_at, updated_at, deleted_at;
+    """
+    with get_db_connection() as conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute(query, (location_name, location_id))
+                updated_location = cur.fetchone()
+            conn.commit()
+            return updated_location
+        except psycopg.errors.UniqueViolation:
+            conn.rollback()
+            return 409
+
+
+def delete_location(location_id: int) -> dict | None:
+    """Delete a location by its ID."""
+    query = """
+        DELETE FROM location
+        WHERE id = %s
+        RETURNING id, location_name;
+    """
     with get_db_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute(query)
-            return cur.fetchall()
-
-def patch_location(location_id=None, location_name=None):
-    """*Update a location name 
-    Args:
-        Location_id: numeric: Defaults to None
-        Location_name: The location name to update. Defaults to None
-    """
-
-    query = f"""UPDATE LOCATION SET location_name = {location_name} WHERE id = {location_id};"""
-
-    with get_db_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(query)
-            return cur.fetchall()
-
-def delete_location(location_id=None):
-    """Delete a location 
-    Args:
-        Location_id: numeric: Defaults to None
-    """
-
-    query = f"""DELETE FROM LOCATION WHERE id = ({location_id});"""
-
-    with get_db_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(query)
-            return cur.fetchall()
+            cur.execute(query, (location_id,))
+            deleted_location = cur.fetchone()
+        conn.commit()
+        return deleted_location
+    

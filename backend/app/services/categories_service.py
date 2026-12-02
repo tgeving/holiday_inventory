@@ -1,10 +1,12 @@
+import psycopg
 from backend.app.database import get_db_connection
 
 ALLOWED_SORT_COLUMNS = {
     "created_at": "created_at",
-    "category_name": "category_name"
+    "category_name": "category_name",
 }
 ALLOWED_SORT_ORDERS = {"asc": "ASC", "desc": "DESC"}
+
 
 def get_all_categories(
     search: str | None = None,
@@ -13,15 +15,7 @@ def get_all_categories(
     limit: int = 50,
     offset: int = 0,
 ) -> list[dict]:
-    """Fetch all holiday inventory categories with optional searching, sorting, and pagination.
-    Args:
-        search: Partial keyword to match across category name. Defaults to None.
-        sort_by: Column name to sort results by (e.g., "created_at", "category_name"). Defaults to "created_at".
-        order: Sort direction, either "asc" or "desc". Defaults to "asc".
-        limit: Maximum number of items to return per page. Defaults to 0
-        offset: Number of items to skip before returning results. Defaults to 0
-    """
-
+    """Fetch all holiday inventory categories with optional searching, sorting, and pagination."""
     query = """
         SELECT 
             id, 
@@ -36,8 +30,7 @@ def get_all_categories(
 
     if search:
         pattern = f"%{search}%"
-        
-        conditions.append("""(category_name ILIKE %s)""")
+        conditions.append("(category_name ILIKE %s)")
         params.extend([pattern])
 
     if conditions:
@@ -46,76 +39,93 @@ def get_all_categories(
     safe_column = ALLOWED_SORT_COLUMNS.get(sort_by, "created_at")
     safe_order = ALLOWED_SORT_ORDERS.get(order.lower(), "ASC")
 
-    # Single ORDER BY statement
     query += f" ORDER BY {safe_column} {safe_order}, id ASC"
 
-    # Clean conditional handling for limit/offset
     if limit > 0 and offset > 0:
-        query += f" LIMIT %s OFFSET %s;"
-        params.extend([limit, offset])    
+        query += " LIMIT %s OFFSET %s;"
+        params.extend([limit, offset])
     elif limit > 0:
-        query += f" LIMIT %s;"
-        params.extend([limit])    
+        query += " LIMIT %s;"
+        params.extend([limit])
     elif offset > 0:
-        query += f" OFFSET %s;"
-        params.extend([offset])    
+        query += " OFFSET %s;"
+        params.extend([offset])
     else:
         query += ";"
-    
+
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(query, params)
             return cur.fetchall()
 
-def get_by_cat_id(category_id=None):
-    """Fetch a category by its id
-    Args:
-        Category_id: numeric: The category id to fetch. Defaults to None
+
+def get_by_cat_id(category_id: int) -> dict | None:
+    """Fetch a category by its ID."""
+    query = """
+        SELECT 
+            id, 
+            category_name,
+            created_at,
+            updated_at,
+            deleted_at
+        FROM category
+        WHERE id = %s;
     """
-
-    query = f"""SELECT * FROM CATEGORY WHERE ID = {category_id};"""
-
     with get_db_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute(query)
-            return cur.fetchall()
-        
-def post_category(category_name=None):
-    """Insert a new category 
-    Args:
-        category_name: numeric: The category name. Defaults to None
+            cur.execute(query, (category_id,))
+            return cur.fetchone()
+
+
+def post_category(category_name: str) -> dict | int | None:
+    """Insert a new category, return 409 on conflict, or None if not created."""
+    query = """
+        INSERT INTO category (category_name)
+        VALUES (%s)
+        RETURNING id, category_name, created_at, updated_at, deleted_at;
     """
+    with get_db_connection() as conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute(query, (category_name,))
+                new_category = cur.fetchone()
+            conn.commit()
+            return new_category
+        except psycopg.errors.UniqueViolation:
+            conn.rollback()
+            return 409
 
-    query = f"""INSERT INTO CATEGORY (CATEGORY_NAME) VALUES ({category_name});"""
 
+def patch_category(category_id: int, category_name: str) -> dict | int | None:
+    """Update a category name, return 409 on conflict, or None if not found."""
+    query = """
+        UPDATE category
+        SET category_name = %s, updated_at = NOW()
+        WHERE id = %s
+        RETURNING id, category_name, created_at, updated_at, deleted_at;
+    """
+    with get_db_connection() as conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute(query, (category_name, category_id))
+                updated_category = cur.fetchone()
+            conn.commit()
+            return updated_category
+        except psycopg.errors.UniqueViolation:
+            conn.rollback()
+            return 409
+
+
+def delete_category(category_id: int) -> dict | None:
+    """Delete a category by its ID."""
+    query = """
+        DELETE FROM category
+        WHERE id = %s
+        RETURNING id, category_name;
+    """
     with get_db_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute(query)
-            return cur.fetchall()
-
-def patch_category(category_id=None, category_name=None):
-    """*Update a category name 
-    Args:
-        Category_id: numeric: Defaults to None
-        Category_name: The category name to update. Defaults to None
-    """
-
-    query = f"""UPDATE CATEGORY SET category_name = {category_name} WHERE id = {category_id};"""
-
-    with get_db_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(query)
-            return cur.fetchall()
-
-def delete_category(category_id=None):
-    """Delete a category 
-    Args:
-        Category_id: numeric: Defaults to None
-    """
-
-    query = f"""DELETE FROM CATEGORY WHERE id = ({category_id});"""
-
-    with get_db_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(query)
-            return cur.fetchall()
+            cur.execute(query, (category_id,))
+            deleted_category = cur.fetchone()
+        conn.commit()
+        return deleted_category

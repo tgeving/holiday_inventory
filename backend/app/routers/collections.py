@@ -1,8 +1,18 @@
 from typing import Literal
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, HTTPException, status
+from pydantic import BaseModel, Field
 from backend.app.services import collections_service
 
 router = APIRouter(prefix="/collections", tags=["Collections"])
+
+
+class CollectionCreate(BaseModel):
+    collection_name: str = Field(..., min_length=1, description="The name of the collection to create")
+
+
+class CollectionUpdate(BaseModel):
+    collection_name: str = Field(..., min_length=1, description="The new name for the collection")
+
 
 @router.get("/")
 def read_all_collections(
@@ -13,17 +23,10 @@ def read_all_collections(
     order: Literal["asc", "desc"] = Query(
         default="asc", description="Sort direction"
     ),
-    limit: int = Query(default=0, ge=1, le=100, description="Max items to return"),
+    limit: int = Query(default=0, ge=0, le=100, description="Max items to return"),
     offset: int = Query(default=0, ge=0, description="Number of items to skip"),
 ):
-    """Fetch all holiday inventory collecitons with optional filtering, sorting, and pagination.
-    Args:
-        search: Partial keyword to match across colleciton name.
-        sort_by: Column name to sort results by (e.g., "created_at", "collection_name").
-        order: Sort direction, either "asc" or "desc".
-        limit: Maximum number of items to return per page.
-        offset: Number of items to skip before returning results.
-    """
+    """Fetch all holiday inventory collections with optional filtering, sorting, and pagination."""
     return collections_service.get_all_collections(
         search=search,
         sort_by=sort_by,
@@ -32,44 +35,68 @@ def read_all_collections(
         offset=offset,
     )
 
-@router.get("/{collection_id}")
-def read_collection_by_id(
-    collection_id: int
-):
-    """Fetch a specific holiday inventory collection by its ID.
-    Args:
-        collection_id: The ID of the collection to fetch.
-    """
-    return collections_service.get_collection_by_id(collection_id=collection_id)
 
-@router.post("/")
-def create_collection(
-    collection_name: str = Query(..., description="The name of the collection to create")
-):
-    """Create a new holiday inventory collection.
-    Args:
-        collection_name: The name of the collection to create.
-    """
-    return collections_service.post_collection(collection_name=collection_name)
+@router.get("/{collection_id}")
+def read_collection_by_id(collection_id: int):
+    """Fetch a specific holiday inventory collection by its ID."""
+    collection = collections_service.get_collection_by_id(collection_id=collection_id)
+    if not collection:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Collection with ID {collection_id} not found",
+        )
+    return collection
+
+
+@router.post("/", status_code=status.HTTP_201_CREATED)
+def create_collection(payload: CollectionCreate):
+    """Create a new holiday inventory collection."""
+    created = collections_service.post_collection(collection_name=payload.collection_name.strip())
+
+    if created == 409:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Collection '{payload.collection_name}' already exists",
+        )
+
+    if not created:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Collection '{payload.collection_name}' not found",
+        )
+
+    return created
+
 
 @router.patch("/{collection_id}")
-def update_collection(
-    collection_id: int,
-    collection_name: str = Query(..., description="The new name for the collection")
-):
-    """Update an existing holiday inventory collection's name.
-    Args:
-        collection_id: The ID of the collection to update.
-        collection_name: The new name for the collection.
-    """
-    return collections_service.update_collection(collection_id=collection_id, collection_name=collection_name)
+def update_collection(collection_id: int, payload: CollectionUpdate):
+    """Update an existing holiday inventory collection's name."""
+    updated = collections_service.patch_collection(
+        collection_id=collection_id, collection_name=payload.collection_name.strip()
+    )
+
+    if updated == 409:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Collection '{payload.collection_name}' already exists",
+        )
+
+    if not updated:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Collection with ID {collection_id} not found",
+        )
+
+    return updated
+
 
 @router.delete("/{collection_id}")
-def delete_collection(
-    collection_id: int
-):
-    """Delete a specific holiday inventory collection by its ID.
-    Args:
-        collection_id: The ID of the collection to delete.
-    """
-    return collections_service.delete_collection(collection_id=collection_id)
+def delete_collection(collection_id: int):
+    """Delete a specific holiday inventory collection by its ID."""
+    deleted = collections_service.delete_collection(collection_id=collection_id)
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Collection with ID {collection_id} not found",
+        )
+    return deleted
